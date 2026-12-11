@@ -92,6 +92,12 @@ def test_tmgr_set_utl_unixtime_epoch():
         ope, c2a_enum.Cmd_CODE_TMGR_SET_UTL_UNIXTIME_EPOCH, (-10.0,), c2a_enum.Tlm_CODE_HK
     )
 
+    # NaN と ±Inf ではコマンドが通らないことを確認
+    for value in (float("nan"), float("inf"), float("-inf")):
+        assert "PRM" == wings.util.send_rt_cmd_and_confirm(
+            ope, c2a_enum.Cmd_CODE_TMGR_SET_UTL_UNIXTIME_EPOCH, (value,), c2a_enum.Tlm_CODE_HK
+        )
+
     # epoch を現在の unixtime に変更
     new_epoch = time.time()
     assert "SUC" == wings.util.send_rt_cmd_and_confirm(
@@ -111,6 +117,12 @@ def test_tmgr_set_and_reset_cycle_correction():
     assert "PRM" == wings.util.send_rt_cmd_and_confirm(
         ope, c2a_enum.Cmd_CODE_TMGR_SET_CYCLE_CORRECTION, (-0.5,), c2a_enum.Tlm_CODE_HK
     )
+
+    # NaN と +Inf ではコマンドが通らないことを確認
+    for value in (float("nan"), float("inf")):
+        assert "PRM" == wings.util.send_rt_cmd_and_confirm(
+            ope, c2a_enum.Cmd_CODE_TMGR_SET_CYCLE_CORRECTION, (value,), c2a_enum.Tlm_CODE_HK
+        )
 
     # SET コマンド
     set_value = 1.1
