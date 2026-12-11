@@ -35,6 +35,14 @@ static TMGR_ACK TMGR_set_utl_unixtime_epoch_(double utl_unixtime_epoch);
 static TMGR_ACK TMGR_set_cycle_correction_(double cycle_correction);
 
 /**
+ * @brief  有限の値か (NaN と ±Inf は偽)
+ * @param[in] x: 調べる値
+ * @return 有限なら 1，それ以外は 0
+ * @note   math.h の isfinite に頼らない．x - x は x が有限なら 0，NaN や ±Inf なら NaN になる
+ */
+static int TMGR_is_finite_(double x);
+
+/**
  * @brief enum 変換用関数
  * @param[in] ack: TMGR_ACK
  * @return CCP_CmdRet
@@ -228,6 +236,8 @@ cycle_t TMGR_get_ti_from_utl_unixtime(const cycle_t utl_unixtime)
 
 static TMGR_ACK TMGR_set_utl_unixtime_epoch_(double utl_unixtime_epoch)
 {
+  // NaN は比較が偽になるので，負かどうかだけでは弾けない
+  if (!TMGR_is_finite_(utl_unixtime_epoch)) return TMGR_ACK_PARAM_ERR;
   if (utl_unixtime_epoch < 0) return TMGR_ACK_PARAM_ERR;
 
   time_manager_.unixtime_info_.utl_unixtime_epoch = utl_unixtime_epoch;
@@ -236,11 +246,17 @@ static TMGR_ACK TMGR_set_utl_unixtime_epoch_(double utl_unixtime_epoch)
 
 static TMGR_ACK TMGR_set_cycle_correction_(double cycle_correction)
 {
-  // 比なので、負数はおかしい
+  // 比なので、負数はおかしい．NaN は比較が偽になるので，非有限値は先に弾く
+  if (!TMGR_is_finite_(cycle_correction)) return TMGR_ACK_PARAM_ERR;
   if (cycle_correction <= 0) return TMGR_ACK_PARAM_ERR;
 
   time_manager_.unixtime_info_.cycle_correction = cycle_correction;
   return TMGR_ACK_OK;
+}
+
+static int TMGR_is_finite_(double x)
+{
+  return (x - x) == 0.0;
 }
 
 static CCP_CmdRet TMGR_conv_tmgr_ack_to_ccp_cmd_ret_(TMGR_ACK ack)
